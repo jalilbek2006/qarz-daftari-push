@@ -1,13 +1,154 @@
-{
-  "name": "qarz-daftari-push",
-  "version": "1.0.0",
-  "main": "server.js",
-  "scripts": {
-    "start": "node server.js"
-  },
-  "dependencies": {
-    "cors": "^2.8.5",
-    "express": "^4.21.0",
-    "web-push": "^3.6.7"
-  }
-}
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Qarz Daftari</title>
+  <meta name="theme-color" content="#0f766e" />
+  <link rel="manifest" href="manifest.json" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: #f1f5f9; color: #0f172a; padding: 16px; max-width: 600px; margin: 0 auto; }
+    header { background: #0f766e; color: #fff; padding: 16px 20px; border-radius: 14px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; }
+    header h1 { font-size: 1.3rem; }
+    .summary { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+    .card { background: #fff; padding: 14px; border-radius: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
+    .card small { color: #64748b; display: block; margin-bottom: 4px; }
+    .card strong { font-size: 1.15rem; }
+    .given { color: #dc2626; }
+    .taken { color: #16a34a; }
+    form { background: #fff; padding: 16px; border-radius: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); margin-bottom: 16px; display: grid; gap: 10px; }
+    input, select, button { padding: 12px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 1rem; }
+    button { background: #0f766e; color: #fff; border: none; font-weight: 600; cursor: pointer; }
+    button:hover { background: #115e59; }
+    .list { display: grid; gap: 10px; }
+    .item { background: #fff; padding: 14px; border-radius: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); display: flex; justify-content: space-between; align-items: center; }
+    .item-info p { color: #64748b; font-size: 0.85rem; margin-top: 2px; }
+    .item-right { text-align: right; display: flex; align-items: center; gap: 10px; }
+    .del-btn { background: #fee2e2; color: #dc2626; padding: 6px 10px; font-size: 0.85rem; border-radius: 6px; }
+    .del-btn:hover { background: #fecaca; }
+    .empty { text-align: center; color: #64748b; padding: 24px; }
+    #installBtn { background: #fff; color: #0f766e; padding: 6px 12px; font-size: 0.85rem; display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Qarz Daftari</h1>
+    <button id="installBtn">O‘rnatish</button>
+  </header>
+
+  <div class="summary">
+    <div class="card">
+      <small>Bergan qarzlarim</small>
+      <strong class="given" id="totalGiven">0 so‘m</strong>
+    </div>
+    <div class="card">
+      <small>Olgan qarzlarim</small>
+      <strong class="taken" id="totalTaken">0 so‘m</strong>
+    </div>
+  </div>
+
+  <form id="debtForm">
+    <input type="text" id="name" placeholder="Ism (masalan, Ali)" required />
+    <input type="number" id="amount" placeholder="Summa (so‘m)" required min="1" />
+    <select id="type">
+      <option value="given">Qarz berdim (menga qaytaradi)</option>
+      <option value="taken">Qarz oldim (men qaytaraman)</option>
+    </select>
+    <input type="text" id="note" placeholder="Izoh (ixtiyoriy)" />
+    <button type="submit">Qo‘shish</button>
+  </form>
+
+  <div class="list" id="debtList"></div>
+
+  <script>
+    const form = document.getElementById('debtForm');
+    const list = document.getElementById('debtList');
+    const totalGivenEl = document.getElementById('totalGiven');
+    const totalTakenEl = document.getElementById('totalTaken');
+
+    let debts = JSON.parse(localStorage.getItem('qarz_daftari_data') || '[]');
+
+    function formatSum(n) {
+      return Number(n).toLocaleString('uz-UZ') + ' so‘m';
+    }
+
+    function save() {
+      localStorage.setItem('qarz_daftari_data', JSON.stringify(debts));
+      render();
+    }
+
+    function deleteDebt(id) {
+      debts = debts.filter(d => d.id !== id);
+      save();
+    }
+
+    function render() {
+      let given = 0, taken = 0;
+      debts.forEach(d => {
+        if (d.type === 'given') given += Number(d.amount);
+        else taken += Number(d.amount);
+      });
+      totalGivenEl.textContent = formatSum(given);
+      totalTakenEl.textContent = formatSum(taken);
+
+      if (debts.length === 0) {
+        list.innerHTML = '<div class="empty">Hozircha yozuvlar yo‘q.</div>';
+        return;
+      }
+
+      list.innerHTML = debts.map(d => `
+        <div class="item">
+          <div class="item-info">
+            <strong>${d.name}</strong>
+            <p>${d.type === 'given' ? 'Berdim' : 'Oldim'} • ${d.date}${d.note ? ' • ' + d.note : ''}</p>
+          </div>
+          <div class="item-right">
+            <strong class="${d.type}">${formatSum(d.amount)}</strong>
+            <button class="del-btn" onclick="deleteDebt(${d.id})">✕</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      debts.unshift({
+        id: Date.now(),
+        name: document.getElementById('name').value.trim(),
+        amount: document.getElementById('amount').value,
+        type: document.getElementById('type').value,
+        note: document.getElementById('note').value.trim(),
+        date: new Date().toLocaleDateString('uz-UZ')
+      });
+      form.reset();
+      save();
+    });
+
+    render();
+
+    // Service Worker ro‘yxatdan o‘tkazish
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch(console.error);
+      });
+    }
+
+    // PWA o‘rnatish tugmasi
+    let deferredPrompt;
+    const installBtn = document.getElementById('installBtn');
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      installBtn.style.display = 'inline-block';
+    });
+    installBtn.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      installBtn.style.display = 'none';
+    });
+  </script>
+</body>
+</html>
