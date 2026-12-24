@@ -9,8 +9,10 @@
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
     body { background: #f1f5f9; color: #0f172a; padding: 16px; max-width: 600px; margin: 0 auto; }
-    header { background: #0f766e; color: #fff; padding: 16px 20px; border-radius: 14px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; }
+    header { background: #0f766e; color: #fff; padding: 16px 20px; border-radius: 14px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
     header h1 { font-size: 1.3rem; }
+    .header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .header-actions button { background: #fff; color: #0f766e; padding: 6px 10px; font-size: 0.85rem; border-radius: 8px; border: none; font-weight: 600; cursor: pointer; }
     .summary { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
     .card { background: #fff; padding: 14px; border-radius: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
     .card small { color: #64748b; display: block; margin-bottom: 4px; }
@@ -18,32 +20,45 @@
     .given { color: #dc2626; }
     .taken { color: #16a34a; }
     form { background: #fff; padding: 16px; border-radius: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); margin-bottom: 16px; display: grid; gap: 10px; }
-    input, select, button { padding: 12px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 1rem; }
-    button { background: #0f766e; color: #fff; border: none; font-weight: 600; cursor: pointer; }
-    button:hover { background: #115e59; }
+    label { font-size: 0.85rem; color: #475569; margin-bottom: -6px; }
+    input, select, button[type="submit"] { padding: 12px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 1rem; }
+    button[type="submit"] { background: #0f766e; color: #fff; border: none; font-weight: 600; cursor: pointer; }
+    button[type="submit"]:hover { background: #115e59; }
     .list { display: grid; gap: 10px; }
-    .item { background: #fff; padding: 14px; border-radius: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); display: flex; justify-content: space-between; align-items: center; }
-    .item-info p { color: #64748b; font-size: 0.85rem; margin-top: 2px; }
-    .item-right { text-align: right; display: flex; align-items: center; gap: 10px; }
-    .del-btn { background: #fee2e2; color: #dc2626; padding: 6px 10px; font-size: 0.85rem; border-radius: 6px; }
-    .del-btn:hover { background: #fecaca; }
+    .item { background: #fff; padding: 14px; border-radius: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .item.overdue { border-left: 4px solid #dc2626; }
+    .item.today { border-left: 4px solid #d97706; }
+    .item.settled { opacity: 0.65; }
+    .item-info p { color: #64748b; font-size: 0.85rem; margin-top: 3px; }
+    .badge { display: inline-block; font-size: 0.75rem; padding: 2px 7px; border-radius: 999px; margin-top: 5px; font-weight: 600; }
+    .badge.overdue { background: #fee2e2; color: #b91c1c; }
+    .badge.soon { background: #fef3c7; color: #b45309; }
+    .badge.done { background: #dcfce7; color: #15803d; }
+    .item-right { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+    .actions { display: flex; gap: 6px; }
+    .done-btn { background: #e0f2fe; color: #0369a1; padding: 6px 9px; font-size: 0.8rem; border-radius: 6px; border: none; cursor: pointer; }
+    .del-btn { background: #fee2e2; color: #dc2626; padding: 6px 9px; font-size: 0.8rem; border-radius: 6px; border: none; cursor: pointer; }
     .empty { text-align: center; color: #64748b; padding: 24px; }
-    #installBtn { background: #fff; color: #0f766e; padding: 6px 12px; font-size: 0.85rem; display: none; }
+    #installBtn { display: none; }
   </style>
 </head>
 <body>
   <header>
     <h1>Qarz Daftari</h1>
-    <button id="installBtn">O‘rnatish</button>
+    <div class="header-actions">
+      <button id="notifyBtn" type="button" title="Push bildirishnomalarni yoqish">🔔 Push</button>
+      <button id="speakBtn" type="button" title="Ovozli eslatma">🔊 Eslatma</button>
+      <button id="installBtn" type="button">O‘rnatish</button>
+    </div>
   </header>
 
   <div class="summary">
     <div class="card">
-      <small>Bergan qarzlarim</small>
+      <small>Bergan qarzlarim (ochiq)</small>
       <strong class="given" id="totalGiven">0 so‘m</strong>
     </div>
     <div class="card">
-      <small>Olgan qarzlarim</small>
+      <small>Olgan qarzlarim (ochiq)</small>
       <strong class="taken" id="totalTaken">0 so‘m</strong>
     </div>
   </div>
@@ -55,6 +70,8 @@
       <option value="given">Qarz berdim (menga qaytaradi)</option>
       <option value="taken">Qarz oldim (men qaytaraman)</option>
     </select>
+    <label for="dueDate">Qachon qaytarishi (muddat)</label>
+    <input type="date" id="dueDate" />
     <input type="text" id="note" placeholder="Izoh (ixtiyoriy)" />
     <button type="submit">Qo‘shish</button>
   </form>
@@ -73,9 +90,20 @@
       return Number(n).toLocaleString('uz-UZ') + ' so‘m';
     }
 
+    function todayISO() {
+      const d = new Date();
+      d.setHours(0, 0, 0, 0);
+      return d.toISOString().slice(0, 10);
+    }
+
     function save() {
       localStorage.setItem('qarz_daftari_data', JSON.stringify(debts));
       render();
+    }
+
+    function toggleSettled(id) {
+      debts = debts.map(d => d.id === id ? { ...d, settled: !d.settled } : d);
+      save();
     }
 
     function deleteDebt(id) {
@@ -83,9 +111,19 @@
       save();
     }
 
+    function getStatusBadge(d) {
+      if (d.settled) return '<span class="badge done">Qaytarilgan</span>';
+      if (!d.dueDate) return '';
+      const today = todayISO();
+      if (d.dueDate < today) return '<span class="badge overdue">Muddati o‘tgan</span>';
+      if (d.dueDate === today) return '<span class="badge soon">Bugun qaytaradi</span>';
+      return '';
+    }
+
     function render() {
       let given = 0, taken = 0;
       debts.forEach(d => {
+        if (d.settled) return;
         if (d.type === 'given') given += Number(d.amount);
         else taken += Number(d.amount);
       });
@@ -97,58 +135,83 @@
         return;
       }
 
-      list.innerHTML = debts.map(d => `
-        <div class="item">
-          <div class="item-info">
-            <strong>${d.name}</strong>
-            <p>${d.type === 'given' ? 'Berdim' : 'Oldim'} • ${d.date}${d.note ? ' • ' + d.note : ''}</p>
+      const today = todayISO();
+      list.innerHTML = debts.map(d => {
+        const isOverdue = !d.settled && d.dueDate && d.dueDate < today;
+        const isToday = !d.settled && d.dueDate && d.dueDate === today;
+        return `
+          <div class="item ${isOverdue ? 'overdue' : ''} ${isToday ? 'today' : ''} ${d.settled ? 'settled' : ''}">
+            <div class="item-info">
+              <strong>${d.name}</strong>
+              <p>${d.type === 'given' ? 'Berdim' : 'Oldim'} • Qo‘shilgan: ${d.date}${d.dueDate ? ' • Qaytarish: ' + d.dueDate : ''}${d.note ? ' • ' + d.note : ''}</p>
+              ${getStatusBadge(d)}
+            </div>
+            <div class="item-right">
+              <strong class="${d.type}">${formatSum(d.amount)}</strong>
+              <div class="actions">
+                <button class="done-btn" type="button" onclick="toggleSettled(${d.id})">${d.settled ? 'Qayta ochish' : 'Qaytarildi'}</button>
+                <button class="del-btn" type="button" onclick="deleteDebt(${d.id})">✕</button>
+              </div>
+            </div>
           </div>
-          <div class="item-right">
-            <strong class="${d.type}">${formatSum(d.amount)}</strong>
-            <button class="del-btn" onclick="deleteDebt(${d.id})">✕</button>
-          </div>
-        </div>
-      `).join('');
+        `;
+      }).join('');
     }
 
-    form.addEventListener('submit', (e) => {
-      e.preventDefault();
-      debts.unshift({
-        id: Date.now(),
-        name: document.getElementById('name').value.trim(),
-        amount: document.getElementById('amount').value,
-        type: document.getElementById('type').value,
-        note: document.getElementById('note').value.trim(),
-        date: new Date().toLocaleDateString('uz-UZ')
-      });
-      form.reset();
-      save();
-    });
-
-    render();
-
-    // Service Worker ro‘yxatdan o‘tkazish
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('/sw.js').catch(console.error);
-      });
+    function getDueDebts() {
+      const today = todayISO();
+      return debts.filter(d => !d.settled && d.dueDate && d.dueDate <= today);
     }
 
-    // PWA o‘rnatish tugmasi
-    let deferredPrompt;
-    const installBtn = document.getElementById('installBtn');
-    window.addEventListener('beforeinstallprompt', (e) => {
-      e.preventDefault();
-      deferredPrompt = e;
-      installBtn.style.display = 'inline-block';
-    });
-    installBtn.addEventListener('click', async () => {
-      if (!deferredPrompt) return;
-      deferredPrompt.prompt();
-      await deferredPrompt.userChoice;
-      deferredPrompt = null;
-      installBtn.style.display = 'none';
-    });
-  </script>
-</body>
-</html>
+    function playBeep() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.25);
+      } catch (e) {}
+    }
+
+    function speakDueDebts() {
+      playBeep();
+      const dueList = getDueDebts();
+
+      const text = dueList.length === 0
+        ? 'Bugun muddati kelgan qarzlar yo‘q.'
+        : dueList.map(d => {
+            const status = d.dueDate < todayISO() ? 'muddati o‘tgan' : 'bugun qaytarishi kerak';
+            const action = d.type === 'given' ? 'sizga berishi kerak' : 'siz qaytarishingiz kerak';
+            return `${d.name}, ${d.amount} so‘m, ${status}, ${action}.`;
+          }).join(' ');
+
+      if ('speechSynthesis' in window) {
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'uz-UZ';
+        utterance.rate = 0.95;
+        speechSynthesis.cancel();
+        speechSynthesis.speak(utterance);
+      }
+
+      if ('Notification' in window && Notification.permission === 'granted' && dueList.length > 0 && navigator.serviceWorker) {
+        navigator.serviceWorker.ready.then(reg => {
+          reg.showNotification('Qarz Daftari — Eslatma', {
+            body: dueList.map(d => `${d.name}: ${formatSum(d.amount)}`).join('\n'),
+            silent: false,
+            vibrate: [200, 100, 200]
+          });
+        });
+      }
+    }
+
+    document.getElementById('notifyBtn').addEventListener('click', async () => {
+      if (!('Notification' in window)) {
+        alert('Bu brauzer bildirishnomalarni qo‘llab-quvvatlamaydi.');
+        return;
+      }
+      const perm
