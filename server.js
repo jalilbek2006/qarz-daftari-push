@@ -1,15 +1,20 @@
-self.addEventListener("push", (event) => {
-  const data = event.data ? event.data.json() : { title: "Qarz Daftari", body: "Qarz muddati keldi!" };
-  event.waitUntil(
-    self.registration.showNotification(data.title, {
-      body: data.body,
-      tag: "qarz-alert",
-      renotify: true
-    })
-  );
+const express = require("express");
+const path = require("path");
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+app.use(express.json());
+app.use(express.static(__dirname));
+
+app.get("/health", (req, res) => {
+  res.status(200).json({ ok: true });
 });
 
-self.addEventListener("notificationclick", (event) => {
-  event.notification.close();
-  event.waitUntil(clients.openWindow("/"));
+app.get("*", (req, res) => {
+  res.sendFile(path.join(__dirname, "index.html"));
+});
+
+app.listen(PORT, () => {
+  console.log(`Server running on port ${PORT}`);
 });
