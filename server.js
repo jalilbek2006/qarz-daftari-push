@@ -1,16 +1,21 @@
-const express = require("express");
 const path = require("path");
+const express = require("express");
+const cors = require("cors");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+app.use(cors());
 app.use(express.json());
-app.use(express.static(__dirname));
+
+// Ildizdagi index.html, manifest.json, sw.js fayllarni berish
+app.use(express.static(__dirname, { index: "index.html" }));
 
 app.get("/health", (req, res) => {
-  res.status(200).json({ ok: true });
+  res.json({ ok: true });
 });
 
+// Fallback (Express 5 mos)
 app.use((req, res) => {
   res.sendFile(path.join(__dirname, "index.html"));
 });
